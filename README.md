@@ -10,9 +10,9 @@
 
 | Ad Soyad | Öğrenci No | Sorumluluk |
 | :--- | :--- | :--- |
-| *(Grup Üyesi 1)* | *(Öğrenci No)* | Veritabanı Şeması, Trigger, Stored Procedure & View |
-| *(Grup Üyesi 2)* | *(Öğrenci No)* | Spring Boot Backend, JWT Güvenlik & REST API |
-| *(Grup Üyesi 3)* | *(Öğrenci No)* | Frontend Arayüzü, Dokümantasyon & Test Senaryoları |
+| *(Muhammed Eren Damat)* | *(455095)* | Veritabanı Şeması, Trigger, Stored Procedure & View |
+| *(Mertcan Yağız Albayrak)* | *(455088)* | Spring Boot Backend, JWT Güvenlik & REST API |
+| *(Muhammed Eren Damat)* | *(455095)* | Frontend Arayüzü, Dokümantasyon & Test Senaryoları |
 
 ---
 
