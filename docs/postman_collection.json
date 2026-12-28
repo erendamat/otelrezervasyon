@@ -1,0 +1,204 @@
+{
+  "info": {
+    "_postman_id": "a7f1c2e0-9b34-4c6d-8e2f-1029384756ab",
+    "name": "Otel Rezervasyon ve Konaklama Yönetim Sistemi (VTYS)",
+    "description": "Spring Boot 4.2.1 + MySQL 8.0.30 + JWT RBAC + Stored Procedure / View / Transaction koleksiyonu.\n\nKullanım: Önce '01. Auth -> Login (Yönetici)' isteğini gönderin. Test betiği JWT token'ı otomatik olarak {{token}} değişkenine kaydeder.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "token", "value": "", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "01. Auth (JWT)",
+      "item": [
+        {
+          "name": "Login (Yönetici)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.token) {",
+                  "  pm.collectionVariables.set('token', res.token);",
+                  "  console.log('JWT token kaydedildi.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kullaniciVeyaEposta\": \"ahmet.yilmaz@otel.com\",\n  \"sifre\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login (Resepsiyon)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.token) pm.collectionVariables.set('token', res.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kullaniciVeyaEposta\": \"mehmet.demir@otel.com\",\n  \"sifre\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login (Misafir)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.token) pm.collectionVariables.set('token', res.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kullaniciVeyaEposta\": \"misafir1@otel.com\",\n  \"sifre\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Register (Yeni Misafir)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ad\": \"Ali\",\n  \"soyad\": \"Veli\",\n  \"tcPasaportNo\": \"99887766554\",\n  \"telefon\": \"05329998877\",\n  \"eposta\": \"ali.veli@test.com\",\n  \"dogumTarihi\": \"2000-04-12\",\n  \"kullaniciAdi\": \"ali.veli\",\n  \"sifre\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Profilim (/me)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "02. Stored Procedure & View API",
+      "item": [
+        {
+          "name": "SP: Boş Odaları Listele (sp_bos_odalari_getir)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/raporlar/bos-odalar?girisTarihi=2027-01-10&cikisTarihi=2027-01-14"
+          }
+        },
+        {
+          "name": "SP: Konaklama Tutar Hesapla",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/raporlar/konaklama-tutar/1" }
+        },
+        {
+          "name": "SP: Aylık Doluluk ve Gelir Raporu (Yönetici)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/raporlar/aylik-rapor?yil=2026&ay=12" }
+        },
+        {
+          "name": "SP (TX): Check-out — Başarısız ROLLBACK Testi",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"konaklamaId\": 209,\n  \"odemeTutari\": 1.00,\n  \"odemeTuru\": \"kart\"\n}"
+            },
+            "url": "{{baseUrl}}/api/raporlar/check-out"
+          }
+        },
+        {
+          "name": "VIEW: Bugün Giriş / Çıkış (vw_bugun_giris_cikis)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/raporlar/bugun-giris-cikis" }
+        },
+        {
+          "name": "VIEW: Oda Durum & Son Temizlik",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/raporlar/oda-durum-temizlik" }
+        },
+        {
+          "name": "VIEW: Aktif Konaklamalar",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/raporlar/aktif-konaklamalar" }
+        }
+      ]
+    },
+    {
+      "name": "03. Temel CRUD İşlemleri",
+      "item": [
+        { "name": "Oda Tipleri - Listele", "request": { "method": "GET", "url": "{{baseUrl}}/api/oda-tipleri" } },
+        { "name": "Odalar - Listele", "request": { "method": "GET", "url": "{{baseUrl}}/api/odalar" } },
+        { "name": "Sezon Fiyatları - Listele", "request": { "method": "GET", "url": "{{baseUrl}}/api/sezon-fiyatlari" } },
+        { "name": "Misafirler - Listele", "request": { "method": "GET", "url": "{{baseUrl}}/api/misafirler" } },
+        { "name": "Personel - Listele", "request": { "method": "GET", "url": "{{baseUrl}}/api/personel" } },
+        { "name": "Ek Hizmetler - Listele", "request": { "method": "GET", "url": "{{baseUrl}}/api/ek-hizmetler" } },
+        { "name": "Rezervasyonlar - Listele", "request": { "method": "GET", "url": "{{baseUrl}}/api/rezervasyonlar" } },
+        {
+          "name": "Rezervasyon - Oluştur (Trigger Testi)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"misafirId\": 10,\n  \"odaId\": 15,\n  \"girisTarihi\": \"2027-03-10\",\n  \"cikisTarihi\": \"2027-03-13\",\n  \"kisiSayisi\": 2,\n  \"durum\": \"onayli\"\n}"
+            },
+            "url": "{{baseUrl}}/api/rezervasyonlar"
+          }
+        },
+        {
+          "name": "Konaklama - Check-in (Trigger odayı 'dolu' yapar)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rezervasyonId\": 235\n}"
+            },
+            "url": "{{baseUrl}}/api/konaklamalar"
+          }
+        },
+        { "name": "Ödemeler - Listele", "request": { "method": "GET", "url": "{{baseUrl}}/api/odemeler" } },
+        { "name": "Temizlik Kayıtları - Listele", "request": { "method": "GET", "url": "{{baseUrl}}/api/temizlik-kayitlari" } },
+        { "name": "IslemLog (Trigger Audit) - Son 50", "request": { "method": "GET", "url": "{{baseUrl}}/api/islem-loglari?limit=50" } }
+      ]
+    }
+  ]
+}

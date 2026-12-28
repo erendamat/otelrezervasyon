@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Horizon Otel — Rezervasyon ve Konaklama Yönetim Sistemi</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+    <!-- Üst Menü -->
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div class="brand" onclick="App.goHome()">
+                <span class="brand-mark">GH</span>
+                <div>
+                    <div class="brand-title">Grand Horizon Otel</div>
+                    <div class="brand-sub">Rezervasyon &amp; Konaklama Yönetimi</div>
+                </div>
+            </div>
+
+            <nav class="nav-links" id="navLinks">
+                <button class="nav-btn active" data-view="home" onclick="App.switchView('home')">Boş Oda Ara</button>
+                <button class="nav-btn hidden" id="navGuest" data-view="guest" onclick="App.switchView('guest')">Misafir Paneli</button>
+                <button class="nav-btn hidden" id="navReception" data-view="reception" onclick="App.switchView('reception')">Resepsiyon</button>
+                <button class="nav-btn hidden" id="navAdmin" data-view="admin" onclick="App.switchView('admin')">Yönetici</button>
+                <a class="nav-link-ext" href="/swagger-ui.html" target="_blank" rel="noopener">Swagger API ↗</a>
+            </nav>
+
+            <div class="auth-area" id="authArea">
+                <button class="btn btn-outline btn-sm" onclick="App.openAuthModal('login')">Giriş Yap</button>
+                <button class="btn btn-primary btn-sm" onclick="App.openAuthModal('register')">Kayıt Ol</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Bildirim Alanı -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Ana İçerik -->
+    <main class="container main-content">
+
+        <!-- ===============================================================
+             1. GENEL / BOŞ ODA ARAMA (sp_bos_odalari_getir)
+             =============================================================== -->
+        <section id="view-home" class="view active">
+            <div class="hero">
+                <div class="hero-copy">
+                    <span class="eyebrow">MySQL 8.0 · Spring Boot · JWT RBAC</span>
+                    <h1>Konforlu konaklamanızı<br>saniyeler içinde planlayın.</h1>
+                    <p>Tarih aralığı ve oda tipine göre müsait odalar, doğrudan veritabanındaki <code>sp_bos_odalari_getir</code> saklı yordamı ve sezon fiyatları ile anlık hesaplanır.</p>
+                </div>
+
+                <form id="searchForm" class="search-card" onsubmit="App.searchAvailableRooms(event)">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="searchGiris">Giriş Tarihi</label>
+                            <input type="date" id="searchGiris" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="searchCikis">Çıkış Tarihi</label>
+                            <input type="date" id="searchCikis" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="searchOdaTipi">Oda Tipi</label>
+                            <select id="searchOdaTipi">
+                                <option value="">Tüm Oda Tipleri</option>
+                            </select>
+                        </div>
+                        <div class="form-group align-end">
+                            <button type="submit" class="btn btn-gold btn-block">Boş Odaları Bul</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="section-head">
+                <h2>Müsait Odalar</h2>
+                <span class="muted" id="searchResultMeta">Arama yapmak için tarih seçin.</span>
+            </div>
+            <div id="availableRoomsGrid" class="room-grid"></div>
+
+            <div class="section-head mt-xl">
+                <h2>Oda Kategorilerimiz</h2>
+                <span class="muted">Temel gecelik fiyatlar (sezonluk fiyatlar tarih aralığına göre uygulanır)</span>
+            </div>
+            <div id="roomTypesGrid" class="type-grid"></div>
+        </section>
+
+        <!-- ===============================================================
+             2. MİSAFİR PANELİ
+             =============================================================== -->
+        <section id="view-guest" class="view">
+            <div class="page-head">
+                <div>
+                    <h1>Misafir Paneli</h1>
+                    <p class="muted">Rezervasyonlarınızı yönetin, iptal edin veya geçmiş konaklamalarınızın fatura detayını görün.</p>
+                </div>
+                <button class="btn btn-gold" onclick="App.switchView('home')">+ Yeni Rezervasyon</button>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="App.switchTab('guest', 'rez', this)">Rezervasyonlarım</button>
+                <button class="tab-btn" onclick="App.switchTab('guest', 'stays', this)">Geçmiş Konaklamalarım</button>
+            </div>
+
+            <div id="guest-tab-rez" class="tab-panel active card">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>#</th><th>Oda</th><th>Oda Tipi</th><th>Giriş</th><th>Çıkış</th>
+                                <th>Kişi</th><th>Durum</th><th>İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="guestRezTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="guest-tab-stays" class="tab-panel card">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>#</th><th>Oda</th><th>Giriş</th><th>Çıkış</th>
+                                <th>Gerçek Giriş</th><th>Gerçek Çıkış</th><th>Fatura</th>
+                            </tr>
+                        </thead>
+                        <tbody id="guestStaysTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===============================================================
+             3. RESEPSİYON PANELİ
+             =============================================================== -->
+        <section id="view-reception" class="view">
+            <div class="page-head">
+                <div>
+                    <h1>Resepsiyon Paneli</h1>
+                    <p class="muted">Günlük giriş/çıkış listesi (VIEW), check-in/out, ek hizmet, ödeme ve oda temizlik takibi.</p>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-outline" onclick="App.openRezModal()">+ Yeni Rezervasyon</button>
+                    <button class="btn btn-primary" onclick="App.refreshReception()">Yenile</button>
+                </div>
+            </div>
+
+            <div class="kpi-grid" id="receptionKpis"></div>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="App.switchTab('rec', 'today', this)">Bugün Giriş / Çıkış (VIEW)</button>
+                <button class="tab-btn" onclick="App.switchTab('rec', 'active', this)">Aktif Konaklamalar (VIEW)</button>
+                <button class="tab-btn" onclick="App.switchTab('rec', 'rooms', this)">Oda &amp; Son Temizlik (VIEW)</button>
+                <button class="tab-btn" onclick="App.switchTab('rec', 'allrez', this)">Tüm Rezervasyonlar</button>
+                <button class="tab-btn" onclick="App.switchTab('rec', 'payments', this)">Ödemeler</button>
+            </div>
+
+            <div id="rec-tab-today" class="tab-panel active card">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Tür</th><th>Oda</th><th>Misafir</th><th>Telefon</th>
+                                <th>Tarihler</th><th>Oda Durumu</th><th>Rez. Durumu</th><th>İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recTodayTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="rec-tab-active" class="tab-panel card">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Konaklama</th><th>Oda</th><th>Misafir</th><th>Giriş</th><th>Plan. Çıkış</th>
+                                <th>Ek Hizmet</th><th>Ödenen</th><th>İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recActiveTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="rec-tab-rooms" class="tab-panel card">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Oda</th><th>Kat</th><th>Tip</th><th>Durum</th>
+                                <th>Son Temizlik</th><th>Personel</th><th>İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recRoomsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="rec-tab-allrez" class="tab-panel card">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>#</th><th>Oda</th><th>Misafir</th><th>Giriş</th><th>Çıkış</th>
+                                <th>Kişi</th><th>Durum</th><th>İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recAllRezTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="rec-tab-payments" class="tab-panel card">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>#</th><th>Konaklama</th><th>Misafir</th><th>Tutar</th><th>Tür</th><th>Tarih</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recPaymentsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===============================================================
+             4. YÖNETİCİ PANELİ
+             =============================================================== -->
+        <section id="view-admin" class="view">
+            <div class="page-head">
+                <div>
+                    <h1>Yönetici Paneli</h1>
+                    <p class="muted">Aylık doluluk ve gelir raporu (Stored Procedure), CRUD tanımları ve trigger denetim logları.</p>
+                </div>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="App.switchTab('adm', 'report', this)">Aylık Rapor (SP)</button>
+                <button class="tab-btn" onclick="App.switchTab('adm', 'odalar', this)">Odalar</button>
+                <button class="tab-btn" onclick="App.switchTab('adm', 'odatipleri', this)">Oda Tipleri</button>
+                <button class="tab-btn" onclick="App.switchTab('adm', 'sezon', this)">Sezon Fiyatları</button>
+                <button class="tab-btn" onclick="App.switchTab('adm', 'hizmetler', this)">Ek Hizmetler</button>
+                <button class="tab-btn" onclick="App.switchTab('adm', 'personel', this)">Personel</button>
+                <button class="tab-btn" onclick="App.switchTab('adm', 'logs', this)">İşlem Logları</button>
+            </div>
+
+            <!-- Aylık Rapor -->
+            <div id="adm-tab-report" class="tab-panel active">
+                <div class="card mb-md">
+                    <div class="inline-form">
+                        <div class="form-group">
+                            <label for="repYil">Yıl</label>
+                            <input type="number" id="repYil" min="2020" max="2035">
+                        </div>
+                        <div class="form-group">
+                            <label for="repAy">Ay</label>
+                            <select id="repAy">
+                                <option value="1">Ocak</option><option value="2">Şubat</option>
+                                <option value="3">Mart</option><option value="4">Nisan</option>
+                                <option value="5">Mayıs</option><option value="6">Haziran</option>
+                                <option value="7">Temmuz</option><option value="8">Ağustos</option>
+                                <option value="9">Eylül</option><option value="10">Ekim</option>
+                                <option value="11">Kasım</option><option value="12">Aralık</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-gold" onclick="App.loadMonthlyReport()">Raporu Getir</button>
+                    </div>
+                </div>
+
+                <div class="kpi-grid" id="adminReportKpis"></div>
+
+                <div class="charts-grid mt-md">
+                    <div class="card">
+                        <h3>Son 6 Ay Doluluk Oranı (%)</h3>
+                        <div class="chart-box"><canvas id="occupancyChart"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <h3>Seçili Ay Gelir Dağılımı (₺)</h3>
+                        <div class="chart-box"><canvas id="revenueChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Odalar CRUD -->
+            <div id="adm-tab-odalar" class="tab-panel card">
+                <div class="panel-toolbar">
+                    <h3>Odalar</h3>
+                    <button class="btn btn-primary btn-sm" onclick="App.openOdaForm()">+ Yeni Oda</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>ID</th><th>Oda No</th><th>Kat</th><th>Tip</th><th>Kapasite</th><th>Durum</th><th>İşlem</th></tr></thead>
+                        <tbody id="admOdalarTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Oda Tipleri CRUD -->
+            <div id="adm-tab-odatipleri" class="tab-panel card">
+                <div class="panel-toolbar">
+                    <h3>Oda Tipleri</h3>
+                    <button class="btn btn-primary btn-sm" onclick="App.openOdaTipiForm()">+ Yeni Oda Tipi</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>ID</th><th>Tip Adı</th><th>Kapasite</th><th>Temel Fiyat</th><th>Açıklama</th><th>İşlem</th></tr></thead>
+                        <tbody id="admOdaTipleriTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Sezon Fiyatları CRUD -->
+            <div id="adm-tab-sezon" class="tab-panel card">
+                <div class="panel-toolbar">
+                    <h3>Sezon Fiyatları</h3>
+                    <button class="btn btn-primary btn-sm" onclick="App.openSezonForm()">+ Yeni Sezon Fiyatı</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>ID</th><th>Oda Tipi</th><th>Sezon</th><th>Başlangıç</th><th>Bitiş</th><th>Gecelik Fiyat</th><th>İşlem</th></tr></thead>
+                        <tbody id="admSezonTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Ek Hizmetler CRUD -->
+            <div id="adm-tab-hizmetler" class="tab-panel card">
+                <div class="panel-toolbar">
+                    <h3>Ek Hizmetler</h3>
+                    <button class="btn btn-primary btn-sm" onclick="App.openHizmetForm()">+ Yeni Ek Hizmet</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>ID</th><th>Hizmet Adı</th><th>Birim Fiyat</th><th>İşlem</th></tr></thead>
+                        <tbody id="admHizmetlerTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Personel CRUD -->
+            <div id="adm-tab-personel" class="tab-panel card">
+                <div class="panel-toolbar">
+                    <h3>Personel</h3>
+                    <button class="btn btn-primary btn-sm" onclick="App.openPersonelForm()">+ Yeni Personel</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>ID</th><th>Ad Soyad</th><th>Görev</th><th>İşe Giriş</th><th>Aktif</th><th>İşlem</th></tr></thead>
+                        <tbody id="admPersonelTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- İşlem Logları -->
+            <div id="adm-tab-logs" class="tab-panel card">
+                <div class="panel-toolbar">
+                    <h3>Trigger İşlem Logları (IslemLog)</h3>
+                    <div class="btn-group">
+                        <select id="logTabloFilter" onchange="App.loadLogs()">
+                            <option value="">Tüm Tablolar</option>
+                            <option value="Rezervasyon">Rezervasyon</option>
+                            <option value="Odeme">Odeme</option>
+                        </select>
+                        <button class="btn btn-outline btn-sm" onclick="App.loadLogs()">Yenile</button>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Log ID</th><th>Tablo</th><th>İşlem</th><th>Kayıt ID</th><th>Zaman</th><th>Detay</th></tr></thead>
+                        <tbody id="admLogsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Genel Modal -->
+    <div id="modalOverlay" class="modal-overlay hidden" onclick="App.closeModalOnBackdrop(event)">
+        <div class="modal-box" id="modalBox">
+            <div class="modal-head">
+                <h3 id="modalTitle">Başlık</h3>
+                <button class="modal-close" onclick="App.closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
