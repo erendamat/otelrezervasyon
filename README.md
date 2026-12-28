@@ -93,7 +93,7 @@ Tüm demo hesapların başlangıç şifresi: **`Password123!`**
 
 | Rol | E-posta | Kullanıcı Adı | Yetkiler |
 | :--- | :--- | :--- | :--- |
-| **Yönetici** | `ahmet.yilmaz@otel.com` | `ahmet.yilmaz` | Tüm CRUD, aylık rapor (SP), `IslemLog`, resepsiyon ekranları |
+| **Yönetici** | `erendamat1905@gmail.com` | `eren damat` | Tüm CRUD, aylık rapor (SP), `IslemLog`, resepsiyon ekranları |
 | **Resepsiyon** | `mehmet.demir@otel.com` | `mehmet.demir` | Günlük giriş/çıkış (VIEW), check-in/out (TX), ek hizmet, ödeme, oda/temizlik |
 | **Misafir** | `misafir1@otel.com` | `misafir1` | Boş oda arama (SP), rezervasyon oluşturma/iptal, geçmiş konaklama ve fatura |
 
